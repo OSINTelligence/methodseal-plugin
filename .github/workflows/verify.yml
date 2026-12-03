@@ -1,0 +1,84 @@
+name: verify
+
+# On every push: the carried-over files still match the sealed MethodSeal
+# v1.0.0 release byte for byte, the adapted skill matches its documented hash,
+# the manifests parse, the gate's own smoke check passes, and the exact hook
+# command from hooks/hooks.json enforces correctly end to end on Linux, macOS
+# and Windows.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - name: Check out (no line-ending conversion, see .gitattributes)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Provenance (hashes against MethodSeal v1.0.0 and PROVENANCE.md)
+        shell: python
+        run: |
+          import hashlib, sys
+          pinned = {
+              # byte-identical to the MethodSeal v1.0.0 release (its SHA256SUMS)
+              "experiment_gate.py": "c66b92fa7b2d181705f6f8851ba1f27c9e77c570ff21a1fbe4b712a192ef70ab",
+              "seal_prereg.py": "28cacc13234896edd4bc6284810ef28cca0245b0696208edd90ca6bfef71c71c",
+              "skills/experiment/EXPERIMENT_DISCIPLINE.md": "138f0e872320bcde1c670f47fb4c7808fec0655256811b71e15d6235e9564074",
+              "LICENSE": "626c952565940a697a1b138174b0bc9ad531a5229c80d88557d195a928267a76",
+              # the one adapted file, as documented in PROVENANCE.md
+              "skills/experiment/SKILL.md": "a4f699e496b922458a126d8534c150f997e53b4cb6d6bc7e9065c10c45f38e36",
+          }
+          prov = open("PROVENANCE.md", encoding="utf-8").read()
+          bad = 0
+          for path, want in pinned.items():
+              got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+              ok = got == want and want in prov
+              bad += not ok
+              print(("PASS" if ok else "FAIL"), path, got)
+          sys.exit(1 if bad else 0)
+
+      - name: Manifest, hooks and skill front matter parse
+        shell: python
+        run: |
+          import json, re
+          m = json.load(open(".claude-plugin/plugin.json", encoding="utf-8"))
+          assert m["name"] == "methodseal" and m["version"], m
+          h = json.load(open("hooks/hooks.json", encoding="utf-8"))
+          assert "PreToolUse" in h["hooks"], h
+          fm = open("skills/experiment/SKILL.md", encoding="utf-8").read().split("---")[1]
+          assert re.search(r"^name: experiment$", fm, re.M)
+          assert re.search(r"^description: '.*'$", fm, re.M), "description must stay quoted (strict YAML)"
+          print("manifest, hooks.json and skill front matter OK")
+
+      - name: Gate smoke check
+        run: python experiment_gate.py --smoke-check
+
+      - name: Hook wiring, end to end (exact hooks.json command, real sealed experiment)
+        shell: bash
+        run: python .github/scripts/hook_wiring_test.py
+
+      - name: Nothing was modified by the checks
+        run: git diff --exit-code

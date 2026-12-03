@@ -1,0 +1,15 @@
+{
+  "name": "methodseal",
+  "description": "MethodSeal: mechanically enforced pre-registration for experiments run with Claude Code.",
+  "owner": {
+    "name": "Jamey Kistner",
+    "url": "https://osintelligence.io"
+  },
+  "plugins": [
+    {
+      "name": "methodseal",
+      "source": "./",
+      "description": "Pre-register your methodology, hash-seal it, and a pre-tool-use hook blocks any edit to the frozen files unless the change is logged in the open first."
+    }
+  ]
+}

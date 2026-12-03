@@ -1,0 +1,25 @@
+{
+  "name": "methodseal",
+  "displayName": "MethodSeal",
+  "version": "1.0.0",
+  "description": "Pre-register your methodology, hash-seal it, and a pre-tool-use hook blocks any edit to the frozen files unless the change is logged in the open first. Any model, any field. Pure Python standard library, no network.",
+  "author": {
+    "name": "Jamey Kistner",
+    "url": "https://osintelligence.io"
+  },
+  "homepage": "https://github.com/OSINTelligence/MethodSeal",
+  "repository": "https://github.com/OSINTelligence/methodseal-plugin",
+  "license": "MIT",
+  "keywords": [
+    "pre-registration",
+    "reproducibility",
+    "research-integrity",
+    "open-science",
+    "experiments",
+    "hooks",
+    "governance"
+  ],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://github.com/OSINTelligence/MethodSeal/tree/v1.0.0/docs",
+  "supportUrl": "https://github.com/OSINTelligence/methodseal-plugin/issues"
+}
